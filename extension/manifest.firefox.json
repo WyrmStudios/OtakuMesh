@@ -1,0 +1,27 @@
+{
+  "manifest_version": 3,
+  "name": "OtakuMesh",
+  "version": "0.1.0",
+  "description": "Automatically detects anime you're watching and syncs progress to AniList, MyAnimeList, and more. Does not host, link to, or provide access to any content.",
+  "action": {
+    "default_popup": "popup.html"
+  },
+  "background": {
+    "scripts": ["background.js"]
+  },
+  "content_scripts": [
+    {
+      "matches": ["<all_urls>"],
+      "js": ["content.js"],
+      "run_at": "document_idle"
+    }
+  ],
+  "permissions": ["storage", "alarms"],
+  "host_permissions": ["http://localhost/*"],
+  "browser_specific_settings": {
+    "gecko": {
+      "id": "otakumesh@sikewyrm.dev",
+      "strict_min_version": "109.0"
+    }
+  }
+}

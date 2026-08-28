@@ -1,0 +1,14 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "lib": ["ES2022", "DOM"],
+    "module": "none",
+    "rootDir": "src",
+    "outDir": ".",
+    "strict": true,
+    "skipLibCheck": true,
+    "types": ["chrome"]
+  },
+  "include": ["src"],
+  "exclude": []
+}

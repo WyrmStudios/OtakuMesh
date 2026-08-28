@@ -1,0 +1,13 @@
+{
+  "name": "otakumesh-extension",
+  "version": "0.1.0",
+  "private": true,
+  "scripts": {
+    "build": "tsc && node scripts/build-dist.mjs",
+    "watch": "tsc -w"
+  },
+  "devDependencies": {
+    "@types/chrome": "^0.0.280",
+    "typescript": "^5.8.3"
+  }
+}
