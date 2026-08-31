@@ -1,0 +1,306 @@
+<title>OtakuMesh Privacy Policy</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sora:wght@600;700&family=Source+Serif+4:opsz,wght@8..60,400;8..60,500;8..60,600&family=IBM+Plex+Mono:wght@500&display=swap">
+<style>
+  :root {
+    --accent: #646cff;
+    --accent-ink: #4349c9;
+    --accent-soft: rgba(100, 108, 255, 0.1);
+    --accent-soft-strong: rgba(100, 108, 255, 0.16);
+    --bg: #faf9fc;
+    --surface: #ffffff;
+    --ink: #1a1a24;
+    --ink-soft: #4b4b5c;
+    --muted: #74748a;
+    --border: #e6e5ee;
+    --mono-bg: #f1f0f7;
+  }
+
+  @media (prefers-color-scheme: dark) {
+    :root:not([data-theme="light"]) {
+      --accent: #8288ff;
+      --accent-ink: #aeb2ff;
+      --accent-soft: rgba(130, 136, 255, 0.14);
+      --accent-soft-strong: rgba(130, 136, 255, 0.22);
+      --bg: #131319;
+      --surface: #191a22;
+      --ink: #e9e9f2;
+      --ink-soft: #c2c2d1;
+      --muted: #8f8fa3;
+      --border: #2b2c38;
+      --mono-bg: #1f2029;
+    }
+  }
+
+  :root[data-theme="dark"] {
+    --accent: #8288ff;
+    --accent-ink: #aeb2ff;
+    --accent-soft: rgba(130, 136, 255, 0.14);
+    --accent-soft-strong: rgba(130, 136, 255, 0.22);
+    --bg: #131319;
+    --surface: #191a22;
+    --ink: #e9e9f2;
+    --ink-soft: #c2c2d1;
+    --muted: #8f8fa3;
+    --border: #2b2c38;
+    --mono-bg: #1f2029;
+  }
+
+  * { box-sizing: border-box; }
+
+  body {
+    background: var(--bg);
+    color: var(--ink);
+    font-family: "Source Serif 4", ui-serif, Georgia, serif;
+    font-size: 17px;
+    line-height: 1.65;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  .page {
+    max-width: 700px;
+    margin: 0 auto;
+    padding: 4.5rem 1.5rem 6rem;
+  }
+
+  .eyebrow {
+    font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
+    font-size: 0.78rem;
+    font-weight: 700;
+    letter-spacing: 0.12em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin: 0 0 0.9rem;
+  }
+
+  h1 {
+    font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
+    font-size: clamp(2rem, 4.5vw, 2.6rem);
+    font-weight: 700;
+    line-height: 1.12;
+    letter-spacing: -0.01em;
+    margin: 0 0 0.6rem;
+    text-wrap: balance;
+  }
+
+  .dek {
+    font-size: 1.05rem;
+    color: var(--ink-soft);
+    margin: 0 0 2.2rem;
+    max-width: 46ch;
+  }
+
+  .meta {
+    display: flex;
+    gap: 1.5rem;
+    flex-wrap: wrap;
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.78rem;
+    color: var(--muted);
+    padding-bottom: 2.4rem;
+    margin-bottom: 2.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .meta span { display: block; }
+  .meta strong {
+    display: block;
+    font-family: "Sora", sans-serif;
+    color: var(--ink);
+    font-weight: 600;
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    margin-bottom: 0.2rem;
+  }
+
+  .summary {
+    background: var(--accent-soft);
+    border: 1px solid var(--accent-soft-strong);
+    border-radius: 10px;
+    padding: 1.5rem 1.6rem;
+    margin: 0 0 3rem;
+  }
+
+  .summary p {
+    margin: 0;
+    font-size: 0.98rem;
+  }
+
+  .summary p + p { margin-top: 0.7rem; }
+
+  .summary-label {
+    font-family: "Sora", sans-serif;
+    font-weight: 700;
+    font-size: 0.72rem;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--accent-ink);
+    margin: 0 0 0.6rem;
+  }
+
+  section {
+    margin-bottom: 2.6rem;
+  }
+
+  h2 {
+    font-family: "Sora", ui-sans-serif, system-ui, sans-serif;
+    font-size: 1.28rem;
+    font-weight: 700;
+    letter-spacing: -0.005em;
+    margin: 0 0 0.9rem;
+    padding-bottom: 0.6rem;
+    border-bottom: 1px solid var(--border);
+  }
+
+  p { margin: 0 0 1rem; color: var(--ink-soft); }
+  p:last-child { margin-bottom: 0; }
+
+  ul { margin: 0 0 1rem; padding-left: 1.3rem; color: var(--ink-soft); }
+  li { margin-bottom: 0.5rem; }
+  li:last-child { margin-bottom: 0; }
+  li::marker { color: var(--accent); }
+
+  strong { color: var(--ink); font-weight: 600; }
+
+  code {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.86em;
+    background: var(--mono-bg);
+    padding: 0.1em 0.4em;
+    border-radius: 5px;
+    color: var(--ink);
+  }
+
+  a {
+    color: var(--accent-ink);
+    text-decoration-color: var(--accent-soft-strong);
+    text-underline-offset: 0.18em;
+  }
+  a:hover { text-decoration-color: var(--accent-ink); }
+
+  .no-table {
+    display: grid;
+    gap: 0;
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    overflow: hidden;
+    margin-bottom: 1rem;
+  }
+
+  .no-row {
+    display: grid;
+    grid-template-columns: minmax(140px, 0.9fr) 1.6fr;
+    gap: 1rem;
+    padding: 0.85rem 1.1rem;
+    background: var(--surface);
+  }
+
+  .no-row + .no-row { border-top: 1px solid var(--border); }
+
+  .no-row dt {
+    font-family: "IBM Plex Mono", ui-monospace, monospace;
+    font-size: 0.82rem;
+    color: var(--accent-ink);
+    align-self: start;
+  }
+
+  .no-row dd {
+    margin: 0;
+    font-size: 0.94rem;
+    color: var(--ink-soft);
+  }
+
+  footer {
+    margin-top: 3.5rem;
+    padding-top: 1.8rem;
+    border-top: 1px solid var(--border);
+    font-size: 0.86rem;
+    color: var(--muted);
+  }
+
+  @media (max-width: 540px) {
+    .no-row { grid-template-columns: 1fr; }
+  }
+</style>
+
+<div class="page">
+  <p class="eyebrow">Privacy Policy</p>
+  <h1>OtakuMesh</h1>
+  <p class="dek">What the OtakuMesh desktop app and browser extension do with your data — in plain terms, and in full.</p>
+
+  <div class="meta">
+    <span><strong>Effective</strong>2026-08-31</span>
+    <span><strong>Applies to</strong>Desktop app &amp; browser extension, all versions</span>
+    <span><strong>Contact</strong><a href="https://github.com/WyrmStudios/OtakuMesh/issues">GitHub Issues</a></span>
+  </div>
+
+  <div class="summary">
+    <p class="summary-label">In short</p>
+    <p>OtakuMesh runs entirely on your own computer. The browser extension only ever talks to the desktop app on <code>http://localhost</code> — never to us, never to any third-party analytics or ad service. The desktop app talks directly to AniList, MyAnimeList, and Kitsu using your own account credentials, only when and because you connected those accounts yourself.</p>
+    <p>We don't operate any server that your data passes through. There is no OtakuMesh backend to breach, sell to, or subpoena.</p>
+  </div>
+
+  <section>
+    <h2>What OtakuMesh is</h2>
+    <p>OtakuMesh is two pieces of software you install and run yourself: a desktop app that stores your watch history in a local database on your machine, and a browser extension that detects what anime you're watching and reports it to that desktop app. The desktop app then updates your lists on AniList, MyAnimeList, and/or Kitsu — whichever of those you've connected.</p>
+  </section>
+
+  <section>
+    <h2>What the browser extension collects</h2>
+    <p>While a video is playing in your browser, the extension reads:</p>
+    <ul>
+      <li>The page's <strong>title</strong> and visible text, to find an episode number (patterns like "Episode 12," "Ep. 12," or "S1E12").</li>
+      <li>Whether a <strong>video element</strong> is present and playing, and roughly how far into it you are.</li>
+    </ul>
+    <p>That's the entire scope. The extension does not read your browsing history, does not track sites where no video is playing, and does not collect anything about who you are.</p>
+  </section>
+
+  <section>
+    <h2>Where that data goes</h2>
+    <div class="no-table">
+      <div class="no-row">
+        <dt>Browser extension</dt>
+        <dd>Sends detected titles/episodes only to <code>http://localhost:42821</code> — the OtakuMesh desktop app running on the same computer. This is a loopback address; it never leaves your machine, and no OtakuMesh-operated server ever receives it.</dd>
+      </div>
+      <div class="no-row">
+        <dt>Desktop app</dt>
+        <dd>Stores your watch progress in a local SQLite database on your own disk, and — only for the sites you've explicitly connected — pushes status/progress updates directly to AniList's, MyAnimeList's, or Kitsu's own APIs, authenticated with your own account tokens.</dd>
+      </div>
+    </div>
+    <p>We (the developers) never see, receive, or have access to any of this data at any point.</p>
+  </section>
+
+  <section>
+    <h2>What we don't do</h2>
+    <ul>
+      <li>We don't run any server your data passes through — there's nothing for us to log, sell, or leak.</li>
+      <li>We don't use analytics, telemetry, or crash reporting of any kind.</li>
+      <li>We don't show ads or work with advertising or data-broker networks.</li>
+      <li>We don't collect account credentials — OAuth tokens for AniList/MyAnimeList/Kitsu are requested and stored locally by the desktop app, exactly the way any app you authorize on those platforms works; a Kitsu password (Kitsu has no OAuth app flow) is used once to obtain a token and is never itself stored.</li>
+    </ul>
+  </section>
+
+  <section>
+    <h2>Third-party services</h2>
+    <p>If you connect an account, the desktop app communicates directly with that service's own API under its own privacy policy: <a href="https://anilist.co/terms" target="_blank" rel="noreferrer">AniList</a>, <a href="https://myanimelist.net/about/privacy_policy" target="_blank" rel="noreferrer">MyAnimeList</a>, and <a href="https://kitsu.app" target="_blank" rel="noreferrer">Kitsu</a>. OtakuMesh is not affiliated with any of them, and none of them receive data from OtakuMesh beyond the watch-status updates you're explicitly syncing.</p>
+  </section>
+
+  <section>
+    <h2>Data retention and deletion</h2>
+    <p>All data lives in a local database on your own computer for as long as you keep the app installed. Uninstalling the desktop app and removing its data folder deletes everything OtakuMesh has ever stored about you — there is no copy anywhere else to separately request deletion of.</p>
+  </section>
+
+  <section>
+    <h2>Children's privacy</h2>
+    <p>OtakuMesh is not directed at children and does not knowingly collect data from anyone, of any age — see above.</p>
+  </section>
+
+  <section>
+    <h2>Changes to this policy</h2>
+    <p>If this policy changes, the update will be reflected here with a new effective date, and noted in the project's release notes on GitHub.</p>
+  </section>
+
+  <footer>
+    OtakuMesh is open source. Source code, issue tracker, and this policy's history: <a href="https://github.com/WyrmStudios/OtakuMesh" target="_blank" rel="noreferrer">github.com/WyrmStudios/OtakuMesh</a>
+  </footer>
+</div>
