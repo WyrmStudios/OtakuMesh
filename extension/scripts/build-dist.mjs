@@ -1,6 +1,6 @@
 import { fileURLToPath } from "node:url";
 import { dirname, join } from "node:path";
-import { mkdirSync, copyFileSync, rmSync } from "node:fs";
+import { mkdirSync, copyFileSync, readdirSync, rmSync } from "node:fs";
 
 const extRoot = join(dirname(fileURLToPath(import.meta.url)), "..");
 const compiledFiles = ["background.js", "content.js", "popup.js"];
@@ -16,6 +16,12 @@ for (const browser of browsers) {
     copyFileSync(join(extRoot, file), join(outDir, file));
   }
   copyFileSync(join(extRoot, `manifest.${browser}.json`), join(outDir, "manifest.json"));
+
+  const iconsOutDir = join(outDir, "icons");
+  mkdirSync(iconsOutDir, { recursive: true });
+  for (const icon of readdirSync(join(extRoot, "icons"))) {
+    copyFileSync(join(extRoot, "icons", icon), join(iconsOutDir, icon));
+  }
 }
 
 console.log(`Built: ${browsers.map((b) => `dist/${b}`).join(", ")}`);

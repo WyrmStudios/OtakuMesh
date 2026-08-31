@@ -194,6 +194,118 @@ pub async fn search_anime(query: &str) -> Result<Vec<AnilistMedia>, String> {
         .collect())
 }
 
+const MATCH_QUERY: &str = r#"
+query ($search: String) {
+  Page(page: 1, perPage: 1) {
+    media(search: $search, type: ANIME, sort: SEARCH_MATCH) {
+      id
+      title { romaji english }
+      coverImage { large }
+      episodes
+      format
+      season
+      seasonYear
+    }
+  }
+}
+"#;
+
+#[derive(Deserialize)]
+struct RawMediaWithSeason {
+    id: i64,
+    title: RawTitle,
+    #[serde(rename = "coverImage")]
+    cover_image: RawCoverImage,
+    episodes: Option<i32>,
+    format: Option<String>,
+    season: Option<String>,
+    #[serde(rename = "seasonYear")]
+    season_year: Option<i32>,
+}
+
+#[derive(Deserialize)]
+struct MatchGraphQlResponse {
+    data: Option<MatchGraphQlData>,
+    errors: Option<Vec<GraphQlError>>,
+}
+
+#[derive(Deserialize)]
+struct MatchGraphQlData {
+    #[serde(rename = "Page")]
+    page: MatchPageData,
+}
+
+#[derive(Deserialize)]
+struct MatchPageData {
+    media: Vec<RawMediaWithSeason>,
+}
+
+/// Top-ranked live search match for a raw scraped title, keeping romaji and
+/// english titles separate (unlike `search_anime`'s merged `title`), used by
+/// the new-anime detection toast (pairing.rs) to show both and to resolve a
+/// browser-detected title to a real AniList entry — this hits AniList's
+/// search API directly (rather than a locally cached snapshot from a past
+/// sync) so a brand-new/unlisted title can still be matched.
+#[derive(Serialize, Clone)]
+pub struct AnilistMatch {
+    pub id: i64,
+    pub romaji_title: String,
+    pub english_title: Option<String>,
+    pub cover_image: Option<String>,
+    pub episodes: Option<i32>,
+    pub format: Option<String>,
+    pub season_label: Option<String>,
+}
+
+fn format_match_season_label(season: &Option<String>, season_year: Option<i32>) -> Option<String> {
+    match (season, season_year) {
+        (Some(season), Some(year)) => {
+            let mut chars = season.chars();
+            let capitalized = match chars.next() {
+                Some(first) => first.to_uppercase().collect::<String>() + &chars.as_str().to_lowercase(),
+                None => String::new(),
+            };
+            Some(format!("{capitalized} {year}"))
+        }
+        (None, Some(year)) => Some(year.to_string()),
+        _ => None,
+    }
+}
+
+pub async fn find_best_match(query: &str) -> Result<Option<AnilistMatch>, String> {
+    let body = serde_json::json!({
+        "query": MATCH_QUERY,
+        "variables": { "search": query },
+    });
+
+    let response = send_limited(&ANILIST_LIMITER, HTTP.post(ANILIST_ENDPOINT).json(&body)).await?;
+
+    let parsed: MatchGraphQlResponse = response
+        .json()
+        .await
+        .map_err(|e| format!("failed to parse response: {e}"))?;
+
+    if let Some(errors) = parsed.errors {
+        return Err(format_graphql_errors(errors));
+    }
+
+    let media = parsed
+        .data
+        .ok_or_else(|| "AniList response had no data".to_string())?
+        .page
+        .media;
+
+    Ok(media.into_iter().next().map(|m| AnilistMatch {
+        id: m.id,
+        romaji_title: m.title.romaji.unwrap_or_default(),
+        english_title: m.title.english,
+        cover_image: m.cover_image.large,
+        episodes: m.episodes,
+        format: m.format,
+        season_label: format_match_season_label(&m.season, m.season_year),
+    }))
+}
+
 const VIEWER_QUERY: &str = r#"
 query {
   Viewer { id name }
@@ -347,6 +459,8 @@ query ($userId: Int, $type: MediaType!) {
           season
           seasonYear
           coverImage { large }
+          status
+          nextAiringEpisode { episode }
         }
       }
     }
@@ -395,6 +509,40 @@ struct RawMediaForList {
     season_year: Option<i32>,
     #[serde(rename = "coverImage")]
     cover_image: RawCoverImage,
+    /// The media's own airing status (RELEASING, FINISHED, NOT_YET_RELEASED,
+    /// CANCELLED, HIATUS) — distinct from the list entry's own `status`
+    /// (CURRENT/COMPLETED/...) at the sibling level in the same query.
+    status: Option<String>,
+    #[serde(rename = "nextAiringEpisode")]
+    next_airing_episode: Option<RawNextAiringEpisode>,
+}
+
+#[derive(Deserialize)]
+struct RawNextAiringEpisode {
+    episode: i32,
+}
+
+/// `nextAiringEpisode.episode` is always the *next* episode still to air, so
+/// episode-1 is exactly how many have aired so far — safe even without
+/// comparing airingAt against "now" ourselves, since AniList only reports it
+/// while that episode hasn't aired yet. Once there's no next-airing schedule
+/// at all, a FINISHED/CANCELLED show has aired everything it's ever going to;
+/// anything else (NOT_YET_RELEASED, or a HIATUS with no schedule published)
+/// is simply unknown rather than guessed at. Shared by
+/// `fetch_media_list_collection` and `fetch_airing_status_by_ids` so the two
+/// call sites can't silently diverge on this logic.
+fn aired_episodes_from(
+    next_airing_episode: &Option<RawNextAiringEpisode>,
+    status: &Option<String>,
+    episodes: Option<i32>,
+) -> Option<i64> {
+    match next_airing_episode {
+        Some(next) => Some((next.episode - 1) as i64),
+        None => match status.as_deref() {
+            Some("FINISHED") | Some("CANCELLED") => episodes.map(|e| e as i64),
+            _ => None,
+        },
+    }
 }
 
 /// Fetches the authenticated user's full anime list (all statuses) from AniList.
@@ -440,10 +588,55 @@ struct MutationGraphQlResponse {
     errors: Option<Vec<GraphQlError>>,
 }
 
+/// Builds the GraphQL variables for `update_media_list_entry`, kept separate
+/// so it's testable without a network call. Optional fields are omitted
+/// entirely rather than sent as an explicit `null` when absent: AniList's
+/// validator runs type checks (e.g. "score: The score must be a number.")
+/// against any key present in the input regardless of its value, so
+/// `"score": null` fails validation even though the field is nullable — only
+/// a fully absent key is treated as "leave unset."
+#[allow(clippy::too_many_arguments)]
+fn build_update_variables(
+    media_id: i64,
+    status: &str,
+    progress: Option<i64>,
+    score: Option<f64>,
+    repeat: Option<i64>,
+    notes: Option<&str>,
+    started_at: Option<&str>,
+    completed_at: Option<&str>,
+) -> serde_json::Value {
+    let mut variables = serde_json::json!({
+        "mediaId": media_id,
+        "status": status,
+    });
+    let vars = variables.as_object_mut().expect("variables is always a JSON object");
+    if let Some(progress) = progress {
+        vars.insert("progress".to_string(), serde_json::json!(progress));
+    }
+    if let Some(score) = score {
+        vars.insert("score".to_string(), serde_json::json!(score));
+    }
+    if let Some(repeat) = repeat {
+        vars.insert("repeat".to_string(), serde_json::json!(repeat));
+    }
+    if let Some(notes) = notes {
+        vars.insert("notes".to_string(), serde_json::json!(notes));
+    }
+    if started_at.is_some() {
+        vars.insert("startedAt".to_string(), fuzzy_date(started_at));
+    }
+    if completed_at.is_some() {
+        vars.insert("completedAt".to_string(), fuzzy_date(completed_at));
+    }
+    variables
+}
+
 /// Pushes a status (and optionally progress/score/rewatch count/notes/dates)
 /// change for one entry up to AniList. `score` must already be converted to
 /// the account's own scoreFormat (see `convert_score`) — this function sends
-/// it through as-is.
+/// it through as-is. See `build_update_variables` for why absent optional
+/// fields are omitted rather than sent as `null`.
 #[allow(clippy::too_many_arguments)]
 pub async fn update_media_list_entry(
     access_token: &str,
@@ -456,18 +649,20 @@ pub async fn update_media_list_entry(
     started_at: Option<&str>,
     completed_at: Option<&str>,
 ) -> Result<(), String> {
+    let variables = build_update_variables(
+        media_id,
+        status,
+        progress,
+        score,
+        repeat,
+        notes,
+        started_at,
+        completed_at,
+    );
+
     let body = serde_json::json!({
         "query": SAVE_MEDIA_LIST_ENTRY_MUTATION,
-        "variables": {
-            "mediaId": media_id,
-            "status": status,
-            "progress": progress,
-            "score": score,
-            "repeat": repeat,
-            "notes": notes,
-            "startedAt": fuzzy_date(started_at),
-            "completedAt": fuzzy_date(completed_at),
-        },
+        "variables": variables,
     });
 
     let response = send_limited(
@@ -521,22 +716,144 @@ pub async fn fetch_media_list_collection(
     Ok(lists
         .into_iter()
         .flat_map(|group| group.entries)
-        .map(|entry| AnilistMediaListRow {
-            anilist_id: entry.media.id,
-            title: entry
-                .media
-                .title
-                .english
-                .or(entry.media.title.romaji)
-                .unwrap_or_default(),
-            cover_image: entry.media.cover_image.large,
-            episodes: entry.media.episodes.map(|e| e as i64),
-            format: entry.media.format,
-            season: entry.media.season,
-            season_year: entry.media.season_year.map(|y| y as i64),
-            score: entry.score,
-            progress: entry.progress,
-            status: entry.status,
+        .map(|entry| {
+            let title_english = entry.media.title.english;
+            let title_romaji = entry.media.title.romaji;
+            let aired_episodes = aired_episodes_from(
+                &entry.media.next_airing_episode,
+                &entry.media.status,
+                entry.media.episodes,
+            );
+            AnilistMediaListRow {
+                anilist_id: entry.media.id,
+                title: title_english.clone().or(title_romaji.clone()).unwrap_or_default(),
+                title_english,
+                title_romaji,
+                cover_image: entry.media.cover_image.large,
+                episodes: entry.media.episodes.map(|e| e as i64),
+                format: entry.media.format,
+                season: entry.media.season,
+                season_year: entry.media.season_year.map(|y| y as i64),
+                score: entry.score,
+                progress: entry.progress,
+                status: entry.status,
+                aired_episodes,
+            }
         })
         .collect())
+}
+
+const AIRING_STATUS_QUERY: &str = r#"
+query ($ids: [Int]) {
+  Page(page: 1, perPage: 50) {
+    media(id_in: $ids, type: ANIME) {
+      id
+      episodes
+      status
+      nextAiringEpisode { episode }
+    }
+  }
+}
+"#;
+
+#[derive(Deserialize)]
+struct RawAiringMedia {
+    id: i64,
+    episodes: Option<i32>,
+    status: Option<String>,
+    #[serde(rename = "nextAiringEpisode")]
+    next_airing_episode: Option<RawNextAiringEpisode>,
+}
+
+#[derive(Deserialize)]
+struct AiringGraphQlResponse {
+    data: Option<AiringGraphQlData>,
+    errors: Option<Vec<GraphQlError>>,
+}
+
+#[derive(Deserialize)]
+struct AiringGraphQlData {
+    #[serde(rename = "Page")]
+    page: AiringPageData,
+}
+
+#[derive(Deserialize)]
+struct AiringPageData {
+    media: Vec<RawAiringMedia>,
+}
+
+/// Public, unauthenticated batch lookup of "how many episodes has this
+/// AniList entry aired" for arbitrary AniList ids — unlike
+/// `fetch_media_list_collection`, this doesn't require the requesting user to
+/// have AniList connected or the title to be on their own AniList list, so it
+/// covers titles only ever matched to MAL/Kitsu (see
+/// `Db::unresolved_active_titles_with_site_ids` and
+/// `notify_new_available_episodes` in lib.rs, which resolves an AniList id
+/// for such a title via `id_mappings` or a live title search before calling
+/// this). Chunked into AniList's 50-per-page limit; each chunk is a separate
+/// rate-limited request.
+pub async fn fetch_airing_status_by_ids(ids: &[i64]) -> Result<HashMap<i64, Option<i64>>, String> {
+    let mut result = HashMap::new();
+    for chunk in ids.chunks(50) {
+        let body = serde_json::json!({
+            "query": AIRING_STATUS_QUERY,
+            "variables": { "ids": chunk },
+        });
+
+        let response = send_limited(&ANILIST_LIMITER, HTTP.post(ANILIST_ENDPOINT).json(&body)).await?;
+
+        let parsed: AiringGraphQlResponse = response
+            .json()
+            .await
+            .map_err(|e| format!("failed to parse response: {e}"))?;
+
+        if let Some(errors) = parsed.errors {
+            return Err(format_graphql_errors(errors));
+        }
+
+        let media = parsed
+            .data
+            .ok_or_else(|| "AniList response had no data".to_string())?
+            .page
+            .media;
+
+        for m in media {
+            let aired = aired_episodes_from(&m.next_airing_episode, &m.status, m.episodes);
+            result.insert(m.id, aired);
+        }
+    }
+    Ok(result)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // Regression test: an absent score must not appear as an explicit
+    // `"score": null` in the GraphQL variables, since AniList's validator
+    // rejects null for a typed argument even though the field is nullable —
+    // only a fully missing key is accepted as "leave unset".
+    #[test]
+    fn build_update_variables_omits_absent_score() {
+        let vars = build_update_variables(123, "CURRENT", Some(5), None, None, None, None, None);
+        let obj = vars.as_object().unwrap();
+        assert!(!obj.contains_key("score"), "expected no score key, got {vars}");
+        assert_eq!(obj.get("progress").unwrap(), 5);
+    }
+
+    #[test]
+    fn build_update_variables_includes_present_score() {
+        let vars = build_update_variables(123, "COMPLETED", None, Some(85.0), None, None, None, None);
+        let obj = vars.as_object().unwrap();
+        assert_eq!(obj.get("score").unwrap(), 85.0);
+        assert!(!obj.contains_key("progress"));
+    }
+
+    #[test]
+    fn build_update_variables_omits_all_absent_optionals() {
+        let vars = build_update_variables(123, "PLANNING", None, None, None, None, None, None);
+        let obj = vars.as_object().unwrap();
+        let keys: Vec<&str> = obj.keys().map(|s| s.as_str()).collect();
+        assert_eq!(keys.len(), 2, "expected only mediaId+status, got {keys:?}");
+    }
 }

@@ -1,3 +1,8 @@
+export type DetectionState =
+  | { kind: "idle" }
+  | { kind: "unfound"; title: string }
+  | { kind: "watching"; title: string; episode: number | null; currentTime: number; duration: number };
+
 export type View =
   | "anime-list"
   | "sync-conflicts"
@@ -7,7 +12,8 @@ export type View =
   | "seasons"
   | "settings"
   | "connections"
-  | "extensions";
+  | "extensions"
+  | "jobs";
 
 interface NavItem {
   id: View;
@@ -42,6 +48,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { id: "settings", label: "Settings" },
       { id: "connections", label: "Sync Websites" },
       { id: "extensions", label: "Extensions" },
+      { id: "jobs", label: "Jobs" },
     ],
   },
 ];
@@ -49,12 +56,48 @@ export const NAV_GROUPS: NavGroup[] = [
 interface SidebarProps {
   active: View;
   onNavigate: (view: View) => void;
+  detection: DetectionState;
 }
 
-function Sidebar({ active, onNavigate }: SidebarProps) {
+function formatTime(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds < 0) return "0:00";
+  const total = Math.floor(seconds);
+  const minutes = Math.floor(total / 60);
+  const secs = total % 60;
+  return `${minutes}:${secs.toString().padStart(2, "0")}`;
+}
+
+function DetectionHeader({ detection }: { detection: DetectionState }) {
+  if (detection.kind === "idle") {
+    return <h1 className="sidebar-title sidebar-title-idle">Nothing Detected</h1>;
+  }
+  if (detection.kind === "unfound") {
+    return (
+      <div className="sidebar-title sidebar-title-unfound" title={detection.title}>
+        <span className="sidebar-title-label">Unfound Anime</span>
+        <span className="sidebar-title-value">{detection.title}</span>
+      </div>
+    );
+  }
+  return (
+    <div className="sidebar-title sidebar-title-watching" title={detection.title}>
+      <span className="sidebar-title-value">{detection.title}</span>
+      <span className="sidebar-title-meta">
+        {detection.episode !== null && (
+          <span className="sidebar-title-episode">Episode {detection.episode}</span>
+        )}
+        <span className="sidebar-title-time">
+          {formatTime(detection.currentTime)} / {formatTime(detection.duration)}
+        </span>
+      </span>
+    </div>
+  );
+}
+
+function Sidebar({ active, onNavigate, detection }: SidebarProps) {
   return (
     <nav className="sidebar">
-      <h1 className="sidebar-title">OtakuMesh</h1>
+      <DetectionHeader detection={detection} />
       {NAV_GROUPS.map((group) => (
         <div className="sidebar-group" key={group.label}>
           <span className="sidebar-group-label">{group.label}</span>

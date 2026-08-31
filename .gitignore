@@ -1,9 +1,40 @@
+# Logs
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
 node_modules/
 dist/
+dist-ssr
+*.local
+
+# Claude Code — project instructions and AI memory (not for public repos)
+.claude/
+CLAUDE.md
+
+# Release tooling — internal script, not needed by contributors
+Build&Release.bat
+
 extension/dist/
 extension/*.js
+
+# Tauri build output
 desktop/src-tauri/target/
-*.log
+
 .env
 .env.*
 !.env.example
+
+# Editor directories and files
+.vscode/
+.idea
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?

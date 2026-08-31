@@ -18,6 +18,15 @@ interface SyncConflictEntry {
   kitsu: SiteEntry | null;
 }
 
+interface JobPayload {
+  id: number;
+  kind: "save_anime" | "resolve_conflict";
+  title: string;
+  status: "running" | "succeeded" | "failed";
+  warnings: string[];
+  error: string | null;
+}
+
 const STATUS_LABELS: Record<string, string> = {
   watching: "Watching",
   completed: "Completed",
@@ -69,22 +78,41 @@ function SyncConflicts() {
     };
   }, []);
 
+  useEffect(() => {
+    const unlisten = listen<JobPayload>("job-updated", (event) => {
+      const job = event.payload;
+      if (job.kind !== "resolve_conflict" || job.status === "running") return;
+      setResolving((prev) => (prev === job.title ? null : prev));
+      if (job.status === "succeeded" && job.warnings.length === 0) {
+        setEntries((prev) => prev.filter((e) => e.title !== job.title));
+      } else {
+        setWarnings((prev) => ({ ...prev, [job.title]: job.status === "failed" ? [job.error ?? "Failed to resolve"] : job.warnings }));
+      }
+    });
+    return () => {
+      unlisten.then((f) => f());
+    };
+  }, []);
+
   async function useAsCorrect(title: string, site: SiteEntry) {
     setResolving(title);
+    setWarnings((prev) => {
+      const next = { ...prev };
+      delete next[title];
+      return next;
+    });
     try {
-      const result = await invoke<string[]>("resolve_sync_conflict", {
+      // The local write lands synchronously; pushing to each site continues
+      // in the background as a tracked job (see the job-updated listener
+      // above) instead of blocking this button on however long the sites
+      // take to respond.
+      await invoke<number>("resolve_sync_conflict", {
         title,
         status: site.status,
         progress: site.progress,
       });
-      if (result.length > 0) {
-        setWarnings((prev) => ({ ...prev, [title]: result }));
-      } else {
-        setEntries((prev) => prev.filter((e) => e.title !== title));
-      }
     } catch (e) {
       setError(String(e));
-    } finally {
       setResolving(null);
     }
   }

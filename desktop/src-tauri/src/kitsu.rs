@@ -165,6 +165,14 @@ struct RawAnimeAttributes {
     subtype: Option<String>,
     #[serde(rename = "startDate")]
     start_date: Option<String>,
+    /// ISO-8601 UTC timestamp of the next episode's air date, or `None` once
+    /// nothing further is scheduled (finished, or no broadcast data). Kitsu's
+    /// only "is a new episode out yet" signal — unlike AniList's
+    /// `nextAiringEpisode.episode`, it gives no episode *number*, just a
+    /// date, so it's only used as a fallback for titles AniList doesn't have
+    /// at all (see `notify_new_available_episodes` in lib.rs).
+    #[serde(rename = "nextRelease")]
+    next_release: Option<String>,
 }
 
 #[derive(Deserialize)]
@@ -289,6 +297,7 @@ pub async fn fetch_library_entries(access_token: &str, user_id: &str) -> Result<
                 score: entry.attributes.rating_twenty.map(|r| r as f64 / 2.0),
                 progress: entry.attributes.progress.unwrap_or(0),
                 status: entry.attributes.status.clone().unwrap_or_else(|| "planned".to_string()),
+                next_release: anime.attributes.next_release.clone(),
             });
         }
 
@@ -528,4 +537,54 @@ pub async fn search_anime(query: &str) -> Result<Vec<KitsuSearchItem>, String> {
             })
         })
         .collect())
+}
+
+/// Parses a UTC ISO-8601 timestamp (Kitsu's `nextRelease`/`startedAt`-style
+/// format, e.g. `"2026-09-01T12:00:00.000Z"`) into seconds since the Unix
+/// epoch. Hand-rolled rather than pulling in a datetime crate (the project
+/// has none — every other timestamp here is already a plain epoch-seconds
+/// `i64`, see `SystemTime::now()` call sites elsewhere) since the format is
+/// fixed and narrow: only the date/time prefix is read, everything from the
+/// fractional seconds onward is ignored. Returns `None` for anything that
+/// doesn't parse rather than guessing.
+pub fn parse_iso8601_utc_seconds(s: &str) -> Option<i64> {
+    if s.len() < 19 {
+        return None;
+    }
+    let year: i64 = s.get(0..4)?.parse().ok()?;
+    let month: i64 = s.get(5..7)?.parse().ok()?;
+    let day: i64 = s.get(8..10)?.parse().ok()?;
+    let hour: i64 = s.get(11..13)?.parse().ok()?;
+    let minute: i64 = s.get(14..16)?.parse().ok()?;
+    let second: i64 = s.get(17..19)?.parse().ok()?;
+
+    // Howard Hinnant's days_from_civil algorithm (proleptic Gregorian, no
+    // external crate needed for a one-off date->epoch-days conversion).
+    let y = if month <= 2 { year - 1 } else { year };
+    let era = if y >= 0 { y } else { y - 399 } / 400;
+    let yoe = y - era * 400;
+    let mp = (month + 9) % 12;
+    let doy = (153 * mp + 2) / 5 + day - 1;
+    let doe = yoe * 365 + yoe / 4 - yoe / 100 + doy;
+    let days_since_epoch = era * 146097 + doe - 719468;
+
+    Some(days_since_epoch * 86400 + hour * 3600 + minute * 60 + second)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn parse_iso8601_utc_seconds_handles_known_timestamps() {
+        assert_eq!(parse_iso8601_utc_seconds("1970-01-01T00:00:00.000Z"), Some(0));
+        // 2026-09-01T12:00:00Z, checked against a known epoch converter.
+        assert_eq!(parse_iso8601_utc_seconds("2026-09-01T12:00:00.000Z"), Some(1_788_264_000));
+    }
+
+    #[test]
+    fn parse_iso8601_utc_seconds_rejects_malformed_input() {
+        assert_eq!(parse_iso8601_utc_seconds(""), None);
+        assert_eq!(parse_iso8601_utc_seconds("not-a-date"), None);
+    }
 }
