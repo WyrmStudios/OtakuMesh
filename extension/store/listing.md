@@ -16,9 +16,17 @@ Auto-tracks anime you watch in the browser and syncs progress to AniList, MyAnim
 
 ## Category
 
-Productivity (closest fit across all three stores; "Tools" is the
-alternative if a store's taxonomy doesn't have a Productivity bucket for
-extensions).
+Entertainment (primary — this is an anime-tracking tool, so it belongs
+where users browsing by topic would expect to find it, not filed under
+general task-management tools). Fall back to Productivity if a store's
+taxonomy has no Entertainment bucket for extensions — it's still a
+defensible fit since the extension automates a repetitive manual task.
+
+Opera specifically has neither label — its live category list is
+Accessibility, Appearance, Blockchain & Cryptocurrency, Developer Tools,
+Downloads, Fun, Music, News & Weather, Privacy & Security, Productivity,
+Search, Shopping, Social, Translation. Use **Fun** there (see
+`review-notes.md`'s Opera section).
 
 ## Full description
 

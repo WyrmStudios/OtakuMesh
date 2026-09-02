@@ -18,6 +18,8 @@ CLAUDE.md
 
 # Release tooling — internal script, not needed by contributors
 Build&Release.bat
+latest.json
+OtakuMesh-Extension-*.zip
 
 extension/dist/
 extension/*.js
@@ -30,7 +32,8 @@ desktop/src-tauri/target/
 !.env.example
 
 # Editor directories and files
-.vscode/
+.vscode/*
+!.vscode/extensions.json
 .idea
 .DS_Store
 *.suo
@@ -38,3 +41,15 @@ desktop/src-tauri/target/
 *.njsproj
 *.sln
 *.sw?
+
+# Windows Explorer junk
+Thumbs.db
+desktop.ini
+
+# Signing/certificate material — the Tauri updater keypair lives at
+# %USERPROFILE%\.tauri\otakumesh.key(.pub), never inside the repo, but
+# these patterns are a backstop in case one ever ends up here by accident.
+*.key
+*.pfx
+*.p12
+*.pem

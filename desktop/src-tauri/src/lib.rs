@@ -1873,6 +1873,26 @@ fn open_anime_page(app: tauri::AppHandle, db: tauri::State<Db>, title: String) -
     Err("No matched site page found for this anime".to_string())
 }
 
+/// Opens `url` in a specific browser rather than the OS default handler —
+/// used by the Extensions tab so each row's store link opens in the browser
+/// that row is actually about, instead of whatever the user's Windows
+/// default happens to be. `browser` is the executable name Windows' own
+/// `HKCU/HKLM\...\App Paths` registry convention uses (e.g. `"chrome.exe"`)
+/// — `tauri_plugin_opener::open_url`'s `with` argument forwards to the
+/// `open` crate's `with_detached`, which already resolves a bare `.exe`
+/// name through that same registry key (`open::windows::resolve_app_path`)
+/// and launches it directly, so no registry lookup needs hand-rolling here.
+/// Falls back to the OS default handler when the named browser isn't
+/// installed (registry lookup miss) or its launch otherwise fails, rather
+/// than leaving the click doing nothing.
+#[tauri::command]
+fn open_url_in_browser(app: tauri::AppHandle, browser: String, url: String) -> Result<(), String> {
+    if app.opener().open_url(&url, Some(browser.as_str())).is_ok() {
+        return Ok(());
+    }
+    app.opener().open_url(url, None::<&str>).map_err(|e| e.to_string())
+}
+
 #[derive(serde::Serialize, Clone)]
 struct SiteSyncResult {
     site: &'static str,
@@ -2199,6 +2219,7 @@ pub fn run() {
             provide_episode_url,
             seed_episode_urls,
             open_anime_page,
+            open_url_in_browser,
             check_for_update,
             install_update
         ])

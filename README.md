@@ -1,4 +1,4 @@
-# OtakuMesh `v0.1.0`
+# OtakuMesh `v0.2.0`
 
 A desktop app that auto-tracks anime you watch in the browser and keeps your watch status in sync across **AniList**, **MyAnimeList**, and **Kitsu** — no manual updating, no picking a single "main" site.
 
@@ -68,12 +68,15 @@ Source code is fully public under GPLv3 — build and verify it yourself.
 3. Pair the browser extension from the app's Extensions tab
 
 ### Browser extension
-The extension isn't published to any store yet — install it manually from the same [Releases](../../releases) page:
+- **Chrome**: install from the [Chrome Web Store](https://chromewebstore.google.com/detail/jbahnoommojkalfpmbncbokenhedjdpd)
+- **Edge**: install from [Edge Add-ons](https://microsoftedge.microsoft.com/addons/detail/otakumesh/lgggmbjhmleaagagknpegldkaloekckk)
+- **Brave**: installs from the Chrome Web Store link above
+- **Opera** and **Firefox**: both submitted and awaiting store review — install manually until they go live:
+  1. Download `OtakuMesh-Extension-Chromium-vX.X.X.zip` (Opera) or `OtakuMesh-Extension-Firefox-vX.X.X.zip` (Firefox) from [**Releases**](../../releases), and unzip it
+  2. **Opera**: open `opera://extensions`, enable Developer Mode, click **Load unpacked**, and select the unzipped folder
+  3. **Firefox**: open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select any file inside the unzipped folder (temporary add-ons are removed when Firefox restarts — a permanent install needs a signed build, not yet set up)
 
-1. Download `OtakuMesh-Extension-Chromium-vX.X.X.zip` (Chrome/Edge/Opera/Brave) or `OtakuMesh-Extension-Firefox-vX.X.X.zip` (Firefox), and unzip it
-2. **Chrome/Edge/Opera/Brave**: open `chrome://extensions` (or the browser's equivalent), enable Developer Mode, click **Load unpacked**, and select the unzipped folder
-3. **Firefox**: open `about:debugging#/runtime/this-firefox`, click **Load Temporary Add-on**, and select any file inside the unzipped folder (temporary add-ons are removed when Firefox restarts — a permanent install needs a signed build, not yet set up)
-4. Click the OtakuMesh icon in your toolbar and pair it with the running desktop app
+Once installed, click the OtakuMesh icon in your toolbar and pair it with the running desktop app (the app's Extensions tab has a matching row and Pair button for every browser above).
 
 ---
 
